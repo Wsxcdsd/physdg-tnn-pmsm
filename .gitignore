@@ -7,12 +7,14 @@ __pycache__/
 
 # Large binaries, datasets & raw checkpoints
 *.pt
+!deploy/models/physsemi_step_fp32.pt
 *.pth
 *.onnx
 *.npy
 *.npz
 data/
 checkpoints/
+deploy/_work/
 
 # Local planning / internal draft notes (kept out of public technical repo)
 PROJECT_PLAN.md

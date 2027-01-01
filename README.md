@@ -81,6 +81,11 @@
 ### 4. 白盒物理可解释性（热导矩阵、损耗分解、多尺度热容与 $\alpha_{\mathrm{Cu}}$）
 ![物理热网络可解释性分析](results/figures/fig4_physics_interpretability.png)
 
+### 5. MCU 端侧混合精度量化与零依赖 C99 部署
+详见 [`deploy/README.md`](deploy/README.md) 与 [`deploy/c_inference/`](deploy/c_inference/)（含零 `malloc` ANSI C99 `FP32` / `INT8` 实现）。在全部 **132,911 步（原生 2 Hz）** 极限测试集上，`INT8-W8A16 (Q12 + FP32 state)` 仅占用 **`2.17 KB` Flash（较 `BlackBox-GRU` 压缩 `16.1×`）**、**`1,900 MACs/步`（压缩 `4.39×`）**、**`216 B` 临时 RAM**，且精度保持 **`2.561 °C`（$\Delta = -0.004$ °C 零损失）**。
+
+![混合精度量化帕累托前沿与状态累加下溢修复](deploy/fig5_quantization_pareto.png)
+
 ---
 
 ## 核心发现与物理可解释性

@@ -80,6 +80,11 @@ All LPTN variants share the exact same training budget (`35 ep` anti-aliased `dt
 ### 4. Physics Interpretability (Conductance, Loss Decomposition & Multi-Scale Capacities)
 ![Physics Interpretability](results/figures/fig4_physics_interpretability.png)
 
+### 5. MCU Mixed-Precision Quantization & Pure-C99 Deployment
+See [`deploy/README.md`](deploy/README.md) and [`deploy/c_inference/`](deploy/c_inference/) (zero-`malloc` ANSI C99 `FP32` / `INT8` kernels). Across all **132,911 native 2 Hz steps**, `INT8-W8A16 (Q12 + FP32 state)` compresses weights to **`2.17 KB` Flash (`16.1×` smaller than `BlackBox-GRU`)**, **`1,900 MACs/step` (`4.39×` reduction)**, and **`216 B` scratch RAM** with zero accuracy loss (**`2.561 °C`, $\Delta = -0.004$ °C**).
+
+![Quantization Pareto Frontier and ODE State Underflow Fix](deploy/fig5_quantization_pareto.png)
+
 ---
 
 ## Key Takeaways & Learned Physical Parameters
