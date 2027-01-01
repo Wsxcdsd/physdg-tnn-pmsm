@@ -1,0 +1,7 @@
+profile_id,strategy,peak_pm_c,time_over_100c_min,torque_retention_pct,int8_obs_rmse_c
+24,No Protection (100% cmd),111.05,46.77,100.0,0.0082
+24,Static Fixed Cap (75%),94.24,0.0,75.0,0.0061
+24,Active Derating (INT8 Soft-Sensor),92.21,0.0,80.1,0.008
+27,No Protection (100% cmd),108.66,21.89,100.0,0.0109
+27,Static Fixed Cap (75%),91.73,0.0,75.0,0.0089
+27,Active Derating (INT8 Soft-Sensor),92.05,0.0,97.21,0.0111

@@ -86,6 +86,11 @@ See [`deploy/README.md`](deploy/README.md) and [`deploy/c_inference/`](deploy/c_
 
 ![Quantization Pareto Frontier and ODE State Underflow Fix](deploy/fig5_quantization_pareto.png)
 
+### 6. Closed-Loop Active Thermal Derating Control Simulation
+See [`control/README.md`](control/README.md). Coupling the **`INT8-W8A16` (`2.17 KB`)** observer directly into a linear torque/current derating loop (`88–98 °C`) eliminates **`46.77 min` → `0.00 min`** over-temp (`>100 °C`) on extreme heat-soak profile `P24` (`80.10%` torque retention, **`+5.1%`** vs static 75% cap), and eliminates **`21.89 min` → `0.00 min`** on endurance profile `P27` while preserving **`97.21%`** torque throughput (**`+22.2%`** vs static cap). Closed-loop `INT8` vs `FP32` plant tracking error is **`0.008–0.011 °C`**.
+
+![Closed-Loop Active Thermal Derating Simulation](control/fig6_thermal_derating_loop.png)
+
 ---
 
 ## Key Takeaways & Learned Physical Parameters

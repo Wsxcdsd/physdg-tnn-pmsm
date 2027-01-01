@@ -49,6 +49,46 @@ def _find_first(candidates):
     return None
 
 
+def _auto_build_gt_npz(out_path):
+    """Automatically build Track B test npz from public Kaggle dataset (no personal Drive needed!)."""
+    import kagglehub
+    import pandas as pd
+    repo_root = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+    if repo_root not in sys.path:
+        sys.path.insert(0, repo_root)
+    from src.data_utils import add_physics_features, INPUT_FEAT_COLS, BOUNDARY_COLS, TARGET_COLS
+
+    splits_path = os.path.join(repo_root, "configs", "splits.json")
+    with open(splits_path, "r", encoding="utf-8") as f:
+        splits = json.load(f)
+    test_ids = [int(p) for p in splits["track_b_ood_extreme"]["test_profiles"]]
+
+    data_dir = kagglehub.dataset_download("wkirgsn/electric-motor-temperature")
+    csv_path = os.path.join(data_dir, "measures_v2.csv")
+    df = pd.read_csv(csv_path)
+    df = df[df["profile_id"].isin(test_ids)].copy()
+    df = add_physics_features(df)
+    groups = {int(pid): g.reset_index(drop=True) for pid, g in df.groupby("profile_id", sort=True)}
+
+    lengths = [len(groups[p]) for p in test_ids]
+    t_max, n_p = max(lengths), len(test_ids)
+    raw_u = np.zeros((t_max, n_p, len(INPUT_FEAT_COLS)), dtype=np.float32)
+    e_c = np.zeros((t_max, n_p, 2), dtype=np.float32)
+    y_c = np.zeros((t_max, n_p, 4), dtype=np.float32)
+    mask = np.zeros((t_max, n_p), dtype=bool)
+    for idx, pid in enumerate(test_ids):
+        g = groups[pid]
+        L = len(g)
+        raw_u[:L, idx] = g[INPUT_FEAT_COLS].values.astype(np.float32)
+        e_c[:L, idx] = g[BOUNDARY_COLS].values.astype(np.float32)
+        y_c[:L, idx] = g[TARGET_COLS].values.astype(np.float32)
+        mask[:L, idx] = True
+
+    os.makedirs(os.path.dirname(out_path), exist_ok=True)
+    np.savez_compressed(out_path, y_c=y_c, mask=mask, profile_ids=np.array(test_ids, dtype=np.int32), raw_u=raw_u, e_c=e_c)
+    return out_path
+
+
 def load_artifacts():
     meta_path = _find_first([
         os.path.join(ROOT, "deploy", "benchmark_meta.json"),
@@ -68,9 +108,8 @@ def load_artifacts():
     if meta_path is None or ts_path is None:
         raise FileNotFoundError("Missing deploy/benchmark_meta.json or deploy/models/physsemi_step_fp32.pt")
     if gt_path is None:
-        raise FileNotFoundError(
-            "Missing trackb_test_gt.npz. Mount Google Drive at /content/drive or place it in deploy/_work/."
-        )
+        print("trackb_test_gt.npz not found locally — downloading public UPB-LEA dataset via kagglehub...")
+        gt_path = _auto_build_gt_npz(os.path.join(ROOT, "demo", "trackb_test_gt.npz"))
 
     with open(meta_path, "r", encoding="utf-8") as f:
         meta = json.load(f)
