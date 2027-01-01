@@ -1,0 +1,6 @@
+config,n_seeds,params_active,params_state_dict,pm_rmse_mean,pm_rmse_std,pm_maxae_mean,pm_maxae_std,pm_mae_mean,pm_mse_mean,pm_jerk_mean,mean4_rmse_mean,mean4_maxae_mean,winding_maxae_mean
+BlackBoxGRU,3,8964,8964,3.446,0.775,12.970,1.654,2.572,12.275,0.03359,2.269,13.813,15.469
+Base_ThermalNN,3,1832,1895,3.344,0.192,10.678,0.849,2.621,11.210,0.03250,2.502,10.190,15.340
+PhysSemi_Only,3,1895,1895,2.997,0.479,10.723,1.264,2.318,9.132,0.03256,2.301,8.252,9.579
+DG_Only,3,1832,1895,3.641,0.189,9.507,2.358,2.911,13.277,0.03252,2.755,9.334,14.390
+Full_PhysDG_TNN,3,1895,1895,3.367,0.428,11.951,1.402,2.541,11.459,0.03256,2.203,7.782,7.542

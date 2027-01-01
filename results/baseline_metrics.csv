@@ -1,0 +1,5 @@
+track,model,params,pm_rmse,pm_mae,pm_mse,pm_maxae,pm_jerk,mean4_rmse,mean4_maxae,train_s
+TrackA_Standard,BlackBoxGRU,8964,2.338,1.850,5.466,55.516,0.05066,2.249,36.386,21.2
+TrackA_Standard,ThermalNN,1832,2.273,1.845,5.166,6.321,0.04804,2.268,7.584,602.7
+TrackB_OOD_Extreme,BlackBoxGRU,8964,2.579,1.964,6.651,13.395,0.03386,1.684,14.151,21.0
+TrackB_OOD_Extreme,ThermalNN,1832,5.517,4.534,30.434,14.173,0.03269,3.579,10.955,644.0

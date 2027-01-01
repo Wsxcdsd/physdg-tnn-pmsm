@@ -1,0 +1,113 @@
+{
+  "dataset": "wkirgsn/electric-motor-temperature",
+  "file": "measures_v2.csv",
+  "n_rows": 1330816,
+  "n_profiles": 69,
+  "dt_seconds": 0.5,
+  "temp_scale_constant": 200.0,
+  "temperature_columns": [
+    "ambient",
+    "coolant",
+    "pm",
+    "stator_yoke",
+    "stator_tooth",
+    "stator_winding"
+  ],
+  "input_columns": [
+    "ambient",
+    "coolant",
+    "u_d",
+    "u_q",
+    "i_d",
+    "i_q",
+    "motor_speed",
+    "torque"
+  ],
+  "target_columns": [
+    "pm",
+    "stator_yoke",
+    "stator_tooth",
+    "stator_winding"
+  ],
+  "primary_target": "pm",
+  "track_a_standard": {
+    "description": "Original Thermal-NN benchmark alignment (test=[60, 62, 74])",
+    "train_profiles": [
+      2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18, 19, 20, 21,
+      23, 24, 26, 27, 29, 30, 31, 32, 36, 41, 42, 43, 44, 45, 46, 47, 48, 49, 50,
+      51, 52, 53, 54, 55, 56, 57, 59, 61, 63, 64, 66, 67, 68, 69, 70, 73, 75, 76,
+      78, 79, 80, 81
+    ],
+    "val_profiles": [58, 65, 71, 72],
+    "test_profiles": [60, 62, 74]
+  },
+  "track_b_ood_extreme": {
+    "description": "Cross-Regime Zero-Shot DG split (Top 8 extreme dynamic+thermal profiles held out as unseen target domain)",
+    "extremity_features": [
+      "i_s_sq_mean",
+      "speed_rate_mean",
+      "pm_rise",
+      "pm_max"
+    ],
+    "clustering_features": [
+      "speed_abs_mean",
+      "torque_abs_mean",
+      "i_s_sq_mean",
+      "speed_rate_mean",
+      "coolant_mean"
+    ],
+    "train_profiles": [
+      2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 13, 14, 15, 16, 17, 18, 19, 20, 30, 32,
+      36, 42, 43, 44, 45, 46, 47, 48, 49, 50, 52, 53, 54, 56, 57, 58, 59, 60, 61,
+      62, 63, 64, 65, 66, 67, 68, 69, 70, 71, 72, 73, 74, 75, 78, 79, 80
+    ],
+    "val_profiles": [12, 21, 41, 76, 81],
+    "test_profiles": [23, 24, 26, 27, 29, 31, 51, 55],
+    "source_domains": {
+      "D1": [3, 4, 5, 6, 8, 9, 10, 13, 14, 15, 17, 19, 20, 42, 44, 45, 62, 66],
+      "D2": [2, 7, 16, 18, 30, 32, 36, 49, 50, 56],
+      "D3": [
+        11, 43, 46, 47, 48, 52, 53, 54, 57, 58, 59, 60, 61, 63, 64, 65, 67, 68,
+        69, 70, 71, 72, 73, 74, 75, 78, 79, 80
+      ]
+    },
+    "source_domain_stats": {
+      "D1": {
+        "n_profiles": 18,
+        "n_steps": 427649,
+        "speed_abs_mean": 2375.7,
+        "torque_abs_mean": 46.3,
+        "i_s_rms_mean": 116.1,
+        "speed_rate_mean": 3.6,
+        "coolant_mean": 29.1,
+        "pm_max_mean": 72.5,
+        "pm_rise_mean": 46.7,
+        "extremity_mean": -0.465
+      },
+      "D2": {
+        "n_profiles": 10,
+        "n_steps": 214566,
+        "speed_abs_mean": 1383.3,
+        "torque_abs_mean": 90.1,
+        "i_s_rms_mean": 161.9,
+        "speed_rate_mean": 5.8,
+        "coolant_mean": 27.4,
+        "pm_max_mean": 61.2,
+        "pm_rise_mean": 32.3,
+        "extremity_mean": -0.356
+      },
+      "D3": {
+        "n_profiles": 28,
+        "n_steps": 459867,
+        "speed_abs_mean": 2235.0,
+        "torque_abs_mean": 60.5,
+        "i_s_rms_mean": 133.0,
+        "speed_rate_mean": 55.2,
+        "coolant_mean": 49.3,
+        "pm_max_mean": 82.4,
+        "pm_rise_mean": 45.7,
+        "extremity_mean": 0.21
+      }
+    }
+  }
+}
