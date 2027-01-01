@@ -3,6 +3,7 @@
 **简体中文** | [English](README_EN.md)
 
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C.svg)](https://pytorch.org/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Wsxcdsd/physdg-tnn-pmsm/blob/main/demo/colab_demo.ipynb)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 面向 **永磁同步电机（PMSM）零样本跨工况温度软测量** 的超轻量灰盒神经状态空间模型（仅 **1,895 个可训练参数**），全部验证与测试均在原生 **2 Hz（$\Delta t = 0.5\text{ s}$）** 下以严格全序列开环递推（Open-Loop Rollout）执行。

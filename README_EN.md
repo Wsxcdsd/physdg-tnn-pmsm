@@ -3,6 +3,7 @@
 [简体中文](README.md) | **English**
 
 [![PyTorch](https://img.shields.io/badge/PyTorch-2.x-EE4C2C.svg)](https://pytorch.org/)
+[![Open In Colab](https://colab.research.google.com/assets/colab-badge.svg)](https://colab.research.google.com/github/Wsxcdsd/physdg-tnn-pmsm/blob/main/demo/colab_demo.ipynb)
 [![License: MIT](https://img.shields.io/badge/License-MIT-blue.svg)](LICENSE)
 
 A lightweight grey-box neural state-space framework (**1,895 trainable parameters**) for **zero-shot cross-regime Permanent Magnet Synchronous Motor (PMSM) temperature soft-sensing** under strict full-sequence open-loop rollout.
