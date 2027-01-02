@@ -77,7 +77,8 @@ def train_lstm_run(
     te_full: du.ProfileDataset,
     ckpt_out: str,
     seed: int = 42,
-    epochs: int = 80,
+    epochs: int = 120,
+    tbptt_len: int = 512,
     log_path: Optional[str] = None,
     tag: str = "",
 ) -> Tuple[int, Dict, float, int]:
@@ -100,8 +101,8 @@ def train_lstm_run(
     for ep in range(1, epochs + 1):
         m.train()
         h, c = m.init_state(tr_full.y[0])
-        for s in range(0, tr_full.y.shape[0], 1024):
-            e_idx = min(s + 1024, tr_full.y.shape[0])
+        for s in range(0, tr_full.y.shape[0], tbptt_len):
+            e_idx = min(s + tbptt_len, tr_full.y.shape[0])
             mc = tr_full.mask[s:e_idx]
             if not mc.any():
                 continue
@@ -143,14 +144,14 @@ def train_tcn_run(
     te_full: du.ProfileDataset,
     ckpt_out: str,
     seed: int = 42,
-    epochs: int = 120,
+    epochs: int = 160,
     batch_size: int = 4,
     log_path: Optional[str] = None,
     tag: str = "",
 ) -> Tuple[int, Dict, float, int]:
     set_seed(seed)
     device = tr_full.u.device
-    m = tcn_mod.BlackBoxTCN(12, 2, 4, channels=16, kernel_size=3, dilations=(1, 4, 16, 64, 256)).to(device)
+    m = tcn_mod.BlackBoxTCN(12, 2, 4, channels=14, kernel_size=3, dilations=(1, 4, 16, 64, 256, 512, 1024)).to(device)
     params = sum(p.numel() for p in m.parameters() if p.requires_grad)
 
     if os.path.exists(ckpt_out):
@@ -159,7 +160,7 @@ def train_tcn_run(
         log(f"CACHED {tag} BlackBoxTCN s{seed} | pm RMSE={tm['pm']['rmse']:.3f} MaxAE={tm['pm']['max_ae']:.3f} 4n_RMSE={tm['node_mean']['rmse']:.3f}", log_path)
         return params, tm, 0.0, epochs
 
-    opt = torch.optim.Adam(m.parameters(), lr=5e-3)
+    opt = torch.optim.Adam(m.parameters(), lr=4e-3)
     sched = torch.optim.lr_scheduler.CosineAnnealingLR(opt, T_max=epochs, eta_min=2e-4)
     best_r, best_ep, best_sd = float("inf"), 0, None
     n_prof = tr_full.y.shape[1]
@@ -263,7 +264,7 @@ def run_model_suite(model_kind: str, csv_path: str, splits_path: str, device: to
         m = (
             lstm_mod.BlackBoxLSTM(12, 2, 4, hidden_size=24, num_layers=2).to(device)
             if model_kind == "lstm"
-            else tcn_mod.BlackBoxTCN(12, 2, 4, channels=16, kernel_size=3, dilations=(1, 4, 16, 64, 256)).to(device)
+            else tcn_mod.BlackBoxTCN(12, 2, 4, channels=14, kernel_size=3, dilations=(1, 4, 16, 64, 256, 512, 1024)).to(device)
         )
         m.load_state_dict(torch.load(ck, map_location=device, weights_only=True))
         m.eval()

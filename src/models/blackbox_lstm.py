@@ -33,6 +33,12 @@ class BlackBoxLSTM(nn.Module):
             dropout=dropout if num_layers > 1 else 0.0,
             batch_first=False,
         )
+        # Positive forget-gate bias (+2.0) prevents cell-state vanishing across long thermal horizons
+        for name, param in self.lstm.named_parameters():
+            if "bias" in name:
+                n = param.size(0)
+                with torch.no_grad():
+                    param.data[n // 4 : n // 2].fill_(2.0)
         self.head = nn.Linear(hidden_size, n_x)
 
     def init_state(self, x0: torch.Tensor) -> Tuple[torch.Tensor, torch.Tensor]:

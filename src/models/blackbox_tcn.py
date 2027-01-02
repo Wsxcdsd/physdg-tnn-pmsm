@@ -6,8 +6,8 @@ Design guarantees zero future leakage and strict Red Line 3 compliance:
   - Every dilated Conv1d uses left-only causal padding: pad = (kernel_size - 1) * dilation.
   - Uses ONLY t=0 initial state x0 (broadcast as static context + residual offset),
     never feeding any ground-truth temperatures for t > 0.
-  - Dilations [1, 4, 16, 64, 256] with 2 convs/block (k=3) yield a causal receptive
-    field of 1,365 timesteps (~11.4 min at 2 Hz), spanning motor thermal time constants.
+  - Dilations [1, 4, 16, 64, 256, 512, 1024] with 2 convs/block (k=3) yield a causal
+    receptive field of 7,509 timesteps (~62.6 min at 2 Hz), covering slow rotor heat soak.
 """
 
 from typing import Sequence, Tuple
@@ -37,9 +37,9 @@ class BlackBoxTCN(nn.Module):
         n_u: int = 12,
         n_e: int = 2,
         n_x: int = 4,
-        channels: int = 16,
+        channels: int = 14,
         kernel_size: int = 3,
-        dilations: Sequence[int] = (1, 4, 16, 64, 256),
+        dilations: Sequence[int] = (1, 4, 16, 64, 256, 512, 1024),
     ):
         super().__init__()
         self.n_x = n_x
