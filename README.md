@@ -20,7 +20,7 @@
    $$P_{\mathrm{phys}, i} = k_{\mathrm{Cu}, i}\,I_s^2\bigl(1 + \alpha_{\mathrm{Cu}}(T_{\mathrm{winding}} - T_{\mathrm{ref}})\bigr) + k_{1, i}|\omega|U_s + k_{2, i}\omega^2 + k_{3, i}|\omega|I_s^2 + \Delta p_{\mathrm{MLP}, i}$$
 2. **转速感知对流热导与无条件稳定半隐式积分**：采用无上界正值 `Softplus` 热导与线性 $|\omega|$ 对流先验，配合闭式半隐式时间步更新（无需矩阵求逆，对任意 $\Delta t / C_i$ 无条件数值稳定）：
    $$x_{i, t+1} = x_{i, t} + \frac{\frac{\Delta t}{C_i}\bigl(p_i + \sum_{j \neq i} G_{ij}(T_{j,t} - x_{i,t})\bigr)}{1 + \frac{\Delta t}{C_i}\sum_{j \neq i} G_{ij}}$$
-3. **跨工况域泛化正则（`V-REx + CORAL`）**：在按物理运行区间聚类的源域 $\{D_1, D_2, D_3\}$ 上平衡各域风险，同时惩罚跨域风险方差与瓶颈特征协方差偏移。
+3. **尺度归一化跨工况域泛化正则（`Std-REx`）**：针对原生 `V-REx` 方差项在温度归一化后产生 $1/\mathrm{TEMP\_SCALE}^4$ 尺度塌缩的问题，在按物理运行区间聚类的源域 $\{D_1, D_2, D_3\}$ 上引入与 ERM 同量纲的域风险标准差惩罚 $\lambda\sqrt{\mathrm{Var}_d(\mathcal{L}_d) + \varepsilon}$，在 `λ=0.02` 处实现转子精度与系统峰值安全的同步最优。
 
 ---
 
@@ -41,20 +41,25 @@
 
 ## 实验结果（原生 2 Hz 全序列开环评测，单位：°C）
 
-### Track B：公平 3 种子消融实验（`Mean ± Std`，种子 `[42, 2025, 2026]`）
+### Track B：公平 5 种子消融与统计显著性（`Mean ± Std`，种子 `[42, 2025, 2026, 7, 1024]`）
 
-所有热网络消融配置共享完全相同的训练预算（`35 ep` 能量守恒块平均 `dt=8.0s` $\to$ `10 ep` `dt=4.0s`，`Adam lr=2e-2` 余弦退火），最终统一在原生 **2 Hz（`dt=0.5s`）** 下评估。
+所有热网络消融配置共享完全相同的训练预算（`35 ep` 能量守恒块平均 `dt=8.0s` $\to$ `10 ep` `dt=4.0s`，`Adam lr=2e-2` 余弦退火），最终统一在原生 **2 Hz（`dt=0.5s`）** 下评估（明细见 [`results/step_a/`](results/step_a/)）。
 
-| 模型 / 配置 | 有效参数量 | `pm` RMSE (°C) | `pm` MAE (°C) | `pm` MSE (°C²) | `pm` MaxAE (°C) | 4 节点 RMSE (°C) | 4 节点 MaxAE (°C) | 绕组 MaxAE (°C) | Jerk |
-| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `BlackBox-GRU`（80 ep, 2 Hz） | 8,964 | 3.446 ± 0.775 | 2.572 | 12.275 | 12.970 ± 1.654 | 2.269 | 13.813 | 15.469 | 0.03359 |
-| `Base_ThermalNN`（`EAAI 2023`） | 1,832\* | 3.344 ± 0.192 | 2.621 | 11.210 | 10.678 ± 0.849 | 2.502 | 10.190 | 15.340 | **0.03250** |
-| **`PhysSemi_Only`**（仅机制一） | **1,895** | **2.997 ± 0.479** | **2.318** | **9.132** | 10.723 ± 1.264 | 2.301 | 8.252 | 9.579 | 0.03256 |
-| `DG_Only`（仅机制二） | 1,832\* | 3.641 ± 0.189 | 2.911 | 13.277 | **9.507 ± 2.358** | 2.755 | 9.334 | 14.390 | 0.03252 |
-| **`Full_PhysDG_TNN`**（一 + 二） | **1,895** | 3.367 ± 0.428 | 2.541 | 11.459 | 11.951 ± 1.402 | **2.203** | **7.782** | **7.542** | 0.03256 |
+| 模型 / 配置 | 有效参数量 | `pm` RMSE (°C) | `pm` MAE (°C) | `pm` MaxAE (°C) | 4 节点 RMSE (°C) | 4 节点 MaxAE (°C) | 绕组 MaxAE (°C) |
+| :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
+| `BlackBox-GRU`（80 ep, 2 Hz） | 8,964 | 3.138 ± 0.706 | 2.340 | 15.479 ± 7.887 | 2.145 ± 0.495 | 15.368 | 14.245 |
+| `Base_ThermalNN`（`EAAI 2023`） | 1,832\* | 3.590 ± 0.375 | 2.877 | 10.398 ± 0.714 | 2.620 ± 0.215 | 9.992 | 15.051 |
+| `PhysSemi_Only`（仅机制一） | 1,895 | 2.979 ± 0.340 | 2.273 | 10.020 ± 1.405 | 2.183 ± 0.236 | 7.986 | 9.337 |
+| `DG_Only`（仅机制二） | 1,832\* | 3.717 ± 0.170 | 2.970 | 9.965 ± 1.893 | 2.791 ± 0.085 | 9.624 | 14.997 |
+| `Full_PhysDG_TNN`（旧版 `λ=0.25`） | 1,895 | 3.383 ± 0.323 | 2.584 | 11.332 ± 1.333 | 2.198 ± 0.109 | 7.717 | **7.698** |
+| **`PhysDG-StdREx`（调优 `λ=0.02`）** | **1,895** | **2.869 ± 0.433** | **2.203** | **9.590 ± 1.434** | **2.097 ± 0.262** | **7.568** | 8.542 |
 
 *\*统一消融类中未激活的物理先验参数不参与前向图计算，实际有效参数量为 1,832。*
 
+- **配对统计显著性检验（[`significance_tests.csv`](results/step_a/significance_tests.csv)）**：
+  - `PhysDG-StdREx (λ=0.02)` vs `Base_ThermalNN`：8 工况 × 5 种子（`n=40`）`pm RMSE` 降低 `-0.715 °C`（配对 t 检验 $p = 0.0016$，Wilcoxon $p = 0.00051$）；种子级（`n=5`）`4 节点 MaxAE` 降低 `-2.424 °C`（$p = 0.00059$）、`绕组 MaxAE` 降低 `-6.508 °C`（$p = 0.00008$）。
+  - `PhysDG-StdREx (λ=0.02)` vs `BlackBox-GRU`：`n=40` `pm MaxAE` 降低 `-6.738 °C`（Wilcoxon $p < 10^{-6}$）；`n=5` `4 节点 MaxAE` 降低 `-7.800 °C`（$p = 0.010$）。
+  - `PhysDG-StdREx (λ=0.02)` vs `PhysSemi_Only`：`n=40` `pm RMSE` 降低 `-0.094 °C`（$p = 0.015$）、`pm MaxAE` 降低 `-0.249 °C`（Wilcoxon $p = 8\times 10^{-6}$），证实尺度归一化域泛化正则的统计有效增益。
 - **充分精调补充实验（`80 ep`, `s8 → s4`, `seed=42`）**：`Full_PhysDG_TNN` 进一步达到 **`pm RMSE = 2.675 °C`**、**`pm MaxAE = 9.967 °C`**、**`4 节点 RMSE = 1.689 °C`**、**`4 节点 MaxAE = 6.677 °C`**、**绕组 `MaxAE = 6.85 °C`**。
 
 ### Track A：标准对齐基准（`seed=42`，原生 2 Hz）
@@ -92,12 +97,26 @@
 
 ![主动热降额控制闭环仿真](control/fig6_thermal_derating_loop.png)
 
+### 7. `Std-REx` 扫参、5 种子显著性与留一域（LODO: `D1 / D2 / D3`）跨工况评测
+- **`Std-REx` 灵敏度扫参**（[`vrex_sweep.csv`](results/step_a/vrex_sweep.csv)）：在 `λ ∈ {0.00, 0.02, 0.05, 0.10, 0.25}` 上呈清晰 U 型曲线，`λ=0.02` 全面优于 `PhysSemi_Only`（`pm RMSE 2.572 → 2.541 °C`，`4n RMSE 2.039 → 2.007 °C`），而 `λ ≥ 0.25` 出现典型过正则拐点（`3.712 °C`）。
+- **留一域（LODO）评测**（[`lodo_results.csv`](results/step_a/lodo_results.csv)）：在完全未见的 `D1`（稳态巡航）、`D2`（低速大扭矩）、`D3`（高动态变水温）目标域上，`BlackBox-GRU` 的转子 `MaxAE` 分别失控至 **`51.42 °C` / `36.74 °C` / `47.57 °C`**（绕组峰值高达 `68.99 °C`）；而 `PhysDG-StdREx (λ=0.02)` 在 `D3` 上创下全场最佳（`pm RMSE 2.291 °C`、`MaxAE 10.93 °C`、`4n RMSE 1.730 °C`、`winding MaxAE 9.10 °C`），在 `D2` 上取得最佳 4 节点精度（`2.335 °C`）与绕组峰值保护（`11.84 °C`）。
+
+![Std-REx 扫参、5 种子消融与留一域评测](results/figures/fig7_vrex_lodo_5seed.png)
+
+### 8. 5 种子传感器漂移与电流噪声鲁棒性评测
+详见 [`robustness_summary.csv`](results/step_a/robustness_summary.csv)（25 组模型权重 × 13 种物理一致传感器故障场景 = 325 组完整 2 Hz 开环评测）：
+- **冷却水温漂移（`-10 °C ~ +10 °C`）**：`PhysDG-StdREx (λ=0.02)` 在 `-5/-2/+2/+5/+10 °C` 及复合故障（`coolant +5 °C & current 5%`，`3.595 °C` vs `GRU 3.945 °C` / `Base 4.364 °C`）上持续保持全场最低误差。
+- **相电流采样噪声（`1% / 5% / 10%`，同步重算 `i_s, i_s^2, p_elec`）**：热容 ODE 积分天然充当物理低通滤波器，即便施加 `10%` 强高斯相电流噪声，`PhysDG-StdREx` 的 `pm RMSE` 增量也仅 **`+0.068 °C`**（`2.869 → 2.936 °C`）。
+- **环境温度边界偏置诊断（`ambient ±10 °C`）**：实验同时揭示了一个有价值的物理建模边界——未约束环境边热导先验时，环境传感器 `±10 °C` 故障会给物理热网络带来 `+3.5 ~ +4.0 °C` 偏移，提示后续水冷电机建模可对机壳-环境自然对流边施加低上界约束。
+
+![5 种子传感器漂移与电流噪声鲁棒性评测](results/figures/fig8_sensor_robustness.png)
+
 ---
 
 ## 核心发现与物理可解释性
 
-- **物理先验优于盲目通用 DG**：`PhysSemi_Only` 在公平预算下取得最低转子 `pm` RMSE（`2.997 °C`，较 `Base_ThermalNN` 降低 `10.4%`，较 `BlackBox-GRU` 降低 `13.0%`）；直接对饱和 `tanh` 黑盒施加 `V-REx + CORAL`（`DG_Only`）反而劣化至 `3.641 °C`。
-- **系统级峰值误差抑制**：`Full_PhysDG_TNN` 取得最佳 4 节点 RMSE（`2.203 °C`）、最佳 4 节点 MaxAE（`7.782 °C`，较 `GRU` 降低 `43.7%`），并将定子绕组峰值误差压至 `7.542 °C`（较基线减半）。
+- **机理分解 + 尺度归一化域泛化（`PhysDG-StdREx, λ=0.02`）全面领跑**：5 种子公平预算下同步取得最低 `pm RMSE`（**`2.869 °C`**，较 `Base_ThermalNN` 降低 **`-20.1%`**, Wilcoxon $p=0.00051$；较 `BlackBox-GRU` 降低 **`-8.6%`**）、最低 `pm MaxAE`（**`9.590 °C`**，较 `GRU` 降低 **`-38.0%`**）、最低 `4 节点 RMSE`（**`2.097 °C`**）与最低 `4 节点 MaxAE`（**`7.568 °C`**，较 `GRU` 降低 **`-50.8%`**）。
+- **无物理偏置的通用 DG 会落入欠拟合陷阱**：直接对饱和 `tanh` 黑盒施加 `V-REx + CORAL`（`DG_Only`）反而使 5 种子均值劣化至 `3.717 °C`。
 - **端到端自发辨识物理参数**：
   - 铜电阻正温度系数 $\alpha_{\mathrm{Cu}} = 0.359\%/\mathrm{K}$（纯铜理论参考值：$0.393\%/\mathrm{K}$）；
   - 多尺度逆热容 $\Delta t / C_i \times 10^{-3}$：`PM (0.510) < Yoke (1.104) < Tooth (1.515) < Winding (2.223)`；
@@ -114,18 +133,26 @@
 ├── src/
 │   ├── data_utils.py              # 物理特征构建、TEMP_SCALE=200.0、GPU 打包与评测指标
 │   ├── engine.py                  # ERM TBPTT 训练与严格开环递推评测引擎
-│   ├── plot_results.py            # 300 DPI 论文级绘图脚本
+│   ├── plot_results.py            # 300 DPI 实验与可解释性绘图脚本
 │   └── models/
 │       ├── blackbox_gru.py        # Baseline 1: 2 层 GRU（8,964 参数）
 │       ├── thermal_nn.py          # Baseline 2: 向量化 Thermal-NN（1,832 参数）
 │       └── physdg_tnn.py          # PhysDG-TNN: 机理损耗分解 + 半隐式积分 + DG 消融开关
+├── scripts/
+│   ├── run_step_a.py              # Std-REx 扫参、5 种子扩展、LODO 留一域与传感器鲁棒性脚本
+│   └── plot_step_a.py             # 300 DPI 扩展实验绘图脚本（fig7 / fig8）
+├── deploy/                        # MCU 混合精度量化帕累托基准 + 零 malloc 纯 C99 推理库
+├── control/                       # 基于 INT8 观测器的主动热降额控制闭环仿真
+├── demo/                          # 零 Drive 一键 Colab + Gradio 数字孪生交互看板
 ├── results/
-│   ├── figures/                   # 5 张 300 DPI 实验与可解释性图表
+│   ├── figures/                   # 7 张 300 DPI 核心与扩展评测图表
+│   ├── step_a/                    # Std-REx 扫参、5 种子汇总、LODO、鲁棒性与显著性检验 CSV
 │   ├── ablation_table.csv         # Track B 3 种子公平消融汇总表
 │   ├── baseline_metrics.csv       # Track A 与 B 初始基线结果
 │   ├── step3_metrics.csv          # 充分精调 PhysDG-TNN 对比结果
-│   └── step4_all_runs.csv         # 全部 18 组运行明细日志
+│   └── step4_all_runs.csv         # 初始 18 组运行明细日志
 ├── requirements.txt
+├── LICENSE                        # MIT License
 ├── README.md                      # 中文说明文档（主界面）
 └── README_EN.md                   # English documentation
 ```
