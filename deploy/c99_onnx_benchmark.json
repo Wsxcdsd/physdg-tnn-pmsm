@@ -1,0 +1,21 @@
+{
+  "c99": {
+    "compiler": "gcc (Ubuntu 13.3.0-6ubuntu2~24.04.2) 13.3.0",
+    "cpu_model": "Intel(R) Xeon(R) CPU @ 2.00GHz",
+    "elf_size_raw": "text\t   data\t    bss\t    dec\t    hex\tfilename\n  16567\t      0\t      0\t  16567\t   40b7\t/tmp/physsemi_tnn.o",
+    "elf_text_bytes": 16567,
+    "elf_data_bytes": 0,
+    "elf_bss_bytes": 0,
+    "elf_total_bytes": 16567,
+    "c99_fp32_us_per_step_median": 5.182,
+    "c99_int8_us_per_step_median": 6.968,
+    "c99_raw_output": "FP32 (100000 steps): pm=73.296 yoke=54.094 tooth=69.644 wind=86.273 | 5.203 us/step\nINT8 (100000 steps): pm=73.318 yoke=54.090 tooth=69.636 wind=86.277 | 6.736 us/step"
+  },
+  "onnx": {
+    "onnx_size_kb": 14.25,
+    "onnxruntime_version": "1.32.0",
+    "parity_max_diff_degc": 0.0,
+    "ort_cpu_us_per_step": 217.382,
+    "pt_cpu_us_per_step_colab": 1549.549
+  }
+}

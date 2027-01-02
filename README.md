@@ -41,13 +41,15 @@
 
 ## 实验结果（原生 2 Hz 全序列开环评测，单位：°C）
 
-### Track B：公平 5 种子消融与统计显著性（`Mean ± Std`，种子 `[42, 2025, 2026, 7, 1024]`）
+### Track B：公平 5 种子多架构基准与消融（`Mean ± Std`，种子 `[42, 2025, 2026, 7, 1024]`）
 
-所有热网络消融配置共享完全相同的训练预算（`35 ep` 能量守恒块平均 `dt=8.0s` $\to$ `10 ep` `dt=4.0s`，`Adam lr=2e-2` 余弦退火），最终统一在原生 **2 Hz（`dt=0.5s`）** 下评估（明细见 [`results/step_a/`](results/step_a/)）。
+全部热网络变体共享一致训练预算（`35 ep` 能量守恒块平均 `dt=8.0s` $\to$ `10 ep` `dt=4.0s`，`Adam lr=2e-2`），全部黑盒时序基线均经充分调优（`BlackBox-LSTM` 施加 `+2.0` 遗忘门正偏置 + `tbptt=512, 120 ep`；`BlackBox-TCN` 采用 7 块严格因果膨胀卷积 `dilations=[1..1024]`、`62.6 min` 感受野 + `160 ep`），最终统一在原生 **2 Hz（`dt=0.5s`）** 下评估（明细见 [`results/step_a/`](results/step_a/) 与 [`results/step_b/`](results/step_b/)）。
 
 | 模型 / 配置 | 有效参数量 | `pm` RMSE (°C) | `pm` MAE (°C) | `pm` MaxAE (°C) | 4 节点 RMSE (°C) | 4 节点 MaxAE (°C) | 绕组 MaxAE (°C) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `BlackBox-GRU`（80 ep, 2 Hz） | 8,964 | 3.138 ± 0.706 | 2.340 | 15.479 ± 7.887 | 2.145 ± 0.495 | 15.368 | 14.245 |
+| `BlackBox-GRU`（2 层, 80 ep） | 8,964 | 3.138 ± 0.706 | 2.340 | 15.479 ± 7.887 | 2.145 ± 0.495 | 15.368 | 14.245 |
+| `BlackBox-LSTM`（2 层, `b_f=+2`） | 9,220 | 4.287 ± 0.722 | 3.182 | 20.334 ± 6.077 | 3.018 ± 0.379 | 20.246 | 27.509 |
+| `BlackBox-TCN`（因果 62.6 min RF） | 8,754 | 4.477 ± 0.758 | 3.321 | 17.477 ± 1.515 | 2.308 ± 0.321 | 11.635 | 12.047 |
 | `Base_ThermalNN`（`EAAI 2023`） | 1,832\* | 3.590 ± 0.375 | 2.877 | 10.398 ± 0.714 | 2.620 ± 0.215 | 9.992 | 15.051 |
 | `PhysSemi_Only`（仅机制一） | 1,895 | 2.979 ± 0.340 | 2.273 | 10.020 ± 1.405 | 2.183 ± 0.236 | 7.986 | 9.337 |
 | `DG_Only`（仅机制二） | 1,832\* | 3.717 ± 0.170 | 2.970 | 9.965 ± 1.893 | 2.791 ± 0.085 | 9.624 | 14.997 |
@@ -56,10 +58,12 @@
 
 *\*统一消融类中未激活的物理先验参数不参与前向图计算，实际有效参数量为 1,832。*
 
-- **配对统计显著性检验（[`significance_tests.csv`](results/step_a/significance_tests.csv)）**：
-  - `PhysDG-StdREx (λ=0.02)` vs `Base_ThermalNN`：8 工况 × 5 种子（`n=40`）`pm RMSE` 降低 `-0.715 °C`（配对 t 检验 $p = 0.0016$，Wilcoxon $p = 0.00051$）；种子级（`n=5`）`4 节点 MaxAE` 降低 `-2.424 °C`（$p = 0.00059$）、`绕组 MaxAE` 降低 `-6.508 °C`（$p = 0.00008$）。
-  - `PhysDG-StdREx (λ=0.02)` vs `BlackBox-GRU`：`n=40` `pm MaxAE` 降低 `-6.738 °C`（Wilcoxon $p < 10^{-6}$）；`n=5` `4 节点 MaxAE` 降低 `-7.800 °C`（$p = 0.010$）。
-  - `PhysDG-StdREx (λ=0.02)` vs `PhysSemi_Only`：`n=40` `pm RMSE` 降低 `-0.094 °C`（$p = 0.015$）、`pm MaxAE` 降低 `-0.249 °C`（Wilcoxon $p = 8\times 10^{-6}$），证实尺度归一化域泛化正则的统计有效增益。
+- **配对统计显著性检验（[`significance_tests.csv`](results/step_a/significance_tests.csv) / [`significance_vs_lstm_tcn.csv`](results/step_b/significance_vs_lstm_tcn.csv)）**：
+  - vs `Base_ThermalNN`：`n=40` `pm RMSE` 降 `-0.715 °C`（Wilcoxon $p = 0.00051$）；`n=5` `4 节点 MaxAE` 降 `-2.424 °C`（$p = 0.00059$）、`绕组 MaxAE` 降 `-6.508 °C`（$p = 0.00008$）。
+  - vs `BlackBox-GRU`：`n=40` `pm MaxAE` 降 `-6.738 °C`（Wilcoxon $p < 10^{-6}$）；`n=5` `4 节点 MaxAE` 降 `-7.800 °C`（$p = 0.010$）。
+  - vs `BlackBox-LSTM`：`n=5` `pm RMSE` 降 `-1.418 °C`（$p = 0.015$）、`pm MaxAE` 降 `-10.744 °C`（$p = 0.023$）、`4 节点 MaxAE` 降 `-12.678 °C`（$p = 0.00021$）；`n=40` Wilcoxon `pm RMSE` $p = 7.2\times 10^{-5}$。
+  - vs `BlackBox-TCN`：`n=5` `pm RMSE` 降 `-1.609 °C`（$p = 0.0095$）、`pm MaxAE` 降 `-7.887 °C`（$p = 0.0032$）；`n=40` Wilcoxon `pm RMSE` $p = 0.0026$、`pm MaxAE` $p = 0.00015$。
+  - vs `PhysSemi_Only`：`n=40` `pm RMSE` 降 `-0.094 °C`（$p = 0.015$）、`pm MaxAE` 降 `-0.249 °C`（Wilcoxon $p = 8\times 10^{-6}$）。
 - **充分精调补充实验（`80 ep`, `s8 → s4`, `seed=42`）**：`Full_PhysDG_TNN` 进一步达到 **`pm RMSE = 2.675 °C`**、**`pm MaxAE = 9.967 °C`**、**`4 节点 RMSE = 1.689 °C`**、**`4 节点 MaxAE = 6.677 °C`**、**绕组 `MaxAE = 6.85 °C`**。
 
 ### Track A：标准对齐基准（`seed=42`，原生 2 Hz）
@@ -67,6 +71,8 @@
 | 模型 | 有效参数量 | `pm` RMSE (°C) | `pm` MAE (°C) | `pm` MaxAE (°C) | 4 节点 RMSE (°C) | 4 节点 MaxAE (°C) | 绕组 MaxAE (°C) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `BlackBox-GRU` | 8,964 | **1.923** | **1.516** | 25.855 | **1.488** | 26.532 | 39.800 |
+| `BlackBox-LSTM` | 9,220 | 2.083 | 1.623 | 53.209 | 2.369 | 44.751 | 47.650 |
+| `BlackBox-TCN`（62.6 min RF） | 8,754 | 2.649 | 2.170 | 10.667 | 1.872 | 10.462 | 9.213 |
 | `Base_ThermalNN` | 1,832 | 2.061 | 1.521 | 6.865 | 1.901 | 6.507 | 8.125 |
 | **`PhysDG-TNN`** | **1,895** | 2.464 | 2.074 | **6.681** | **1.760** | **6.053** | **6.985** |
 
@@ -110,6 +116,13 @@
 - **环境温度边界偏置诊断（`ambient ±10 °C`）**：实验同时揭示了一个有价值的物理建模边界——未约束环境边热导先验时，环境传感器 `±10 °C` 故障会给物理热网络带来 `+3.5 ~ +4.0 °C` 偏移，提示后续水冷电机建模可对机壳-环境自然对流边施加低上界约束。
 
 ![5 种子传感器漂移与电流噪声鲁棒性评测](results/figures/fig8_sensor_robustness.png)
+
+### 9. 异构被控对象闭环验证、多架构帕累托与原生 C99 / ONNX 实测
+- **异构 Plant 交叉验证**（[`control/heterogeneous_derating_metrics.csv`](control/heterogeneous_derating_metrics.csv)）：同一 `2.17 KB INT8-W8A16` 观测器在控制完全异构的 **`8,964` 参数 `BlackBox-GRU` Plant** 时，同样在 `P24 / P27` 上实现 **`0.00 min` 超温**（峰值 `97.70 °C / 95.96 °C` 均低于静态 75% 限流），同时多释放 **`+5.1% / +22.2%`** 转矩吞吐。
+- **原生 C99 与 ONNXRuntime 实测**（[`deploy/c99_onnx_benchmark.json`](deploy/c99_onnx_benchmark.json)）：`gcc 13.3 -O3 -std=c99` 在 Intel Xeon 2.00 GHz 上实测单步延迟 **`5.18 µs`（FP32）/ `6.97 µs`（INT8）**（较 PyTorch CPU 提速 `299× / 222×`，ELF `.bss = 0 B`，连续 100,000 步 FP32 vs INT8 漂移仅 `0.022 °C`）；导出 `14.25 KB` ONNX 模型数值误差 **`0.000 °C`**，`ONNXRuntime` 单步 **`217.4 µs`**。
+
+![异构 Plant 闭环交叉验证](control/fig9_heterogeneous_plant_derating.png)
+![6 架构 OOD 帕累托前沿、LODO 安全边界与原生 C99/ONNX 实测延迟](results/figures/fig10_baselines_and_c99_bench.png)
 
 ---
 

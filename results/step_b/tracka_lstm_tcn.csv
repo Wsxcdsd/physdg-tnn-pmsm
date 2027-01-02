@@ -1,0 +1,3 @@
+track,config,seed,params,pm_rmse,pm_mae,pm_mse,pm_maxae,pm_jerk,mean4_rmse,mean4_maxae,yoke_rmse,tooth_rmse,winding_rmse,winding_maxae,best_ep,train_s
+TrackA,BlackBoxLSTM,42,9220,2.0829,1.6232,4.3386,53.2089,0.053524,2.3686,44.7512,2.2321,2.3267,2.8328,47.6504,100,48.0
+TrackA,BlackBoxTCN,42,8754,2.6488,2.1700,7.0160,10.6666,0.103776,1.8724,10.4624,1.5647,1.6097,1.6666,9.2127,140,62.9

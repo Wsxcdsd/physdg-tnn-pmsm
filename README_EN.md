@@ -40,13 +40,15 @@ Three strict physical constraints are enforced across all experiments:
 
 ## Experimental Results (Exact 2 Hz Open-Loop Rollout, °C)
 
-### Track B: Controlled 5-Seed Fair Ablation & Statistical Significance (`Mean ± Std`, seeds `[42, 2025, 2026, 7, 1024]`)
+### Track B: Controlled 5-Seed Multi-Architecture Benchmark & Ablation (`Mean ± Std`, seeds `[42, 2025, 2026, 7, 1024]`)
 
-All LPTN variants share the exact same training budget (`35 ep` anti-aliased `dt=8.0s` $\to$ `10 ep` `dt=4.0s`, `Adam lr=2e-2` with cosine decay) and are evaluated at native **2 Hz (`dt=0.5s`)** (full logs in [`results/step_a/`](results/step_a/)).
+All LPTN variants share the exact same training budget (`35 ep` anti-aliased `dt=8.0s` $\to$ `10 ep` `dt=4.0s`, `Adam lr=2e-2`), while all black-box baselines are carefully tuned (`BlackBox-LSTM` with `+2.0` forget-gate bias & `tbptt=512, 120 ep`; `BlackBox-TCN` with 7 strictly causal dilated blocks `dilations=[1..1024]`, `62.6-min` receptive field & `160 ep`) and evaluated at native **2 Hz (`dt=0.5s`)** (full logs in [`results/step_a/`](results/step_a/) and [`results/step_b/`](results/step_b/)).
 
 | Model / Variant | Active Params | `pm` RMSE (°C) | `pm` MAE (°C) | `pm` MaxAE (°C) | 4-Node RMSE (°C) | 4-Node MaxAE (°C) | Winding MaxAE (°C) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
-| `BlackBox-GRU` (80 ep, 2 Hz) | 8,964 | 3.138 ± 0.706 | 2.340 | 15.479 ± 7.887 | 2.145 ± 0.495 | 15.368 | 14.245 |
+| `BlackBox-GRU` (2-layer, 80 ep) | 8,964 | 3.138 ± 0.706 | 2.340 | 15.479 ± 7.887 | 2.145 ± 0.495 | 15.368 | 14.245 |
+| `BlackBox-LSTM` (2-layer, `b_f=+2`) | 9,220 | 4.287 ± 0.722 | 3.182 | 20.334 ± 6.077 | 3.018 ± 0.379 | 20.246 | 27.509 |
+| `BlackBox-TCN` (causal 62.6-min RF) | 8,754 | 4.477 ± 0.758 | 3.321 | 17.477 ± 1.515 | 2.308 ± 0.321 | 11.635 | 12.047 |
 | `Base_ThermalNN` (`EAAI 2023`) | 1,832\* | 3.590 ± 0.375 | 2.877 | 10.398 ± 0.714 | 2.620 ± 0.215 | 9.992 | 15.051 |
 | `PhysSemi_Only` (Contrib. 1) | 1,895 | 2.979 ± 0.340 | 2.273 | 10.020 ± 1.405 | 2.183 ± 0.236 | 7.986 | 9.337 |
 | `DG_Only` (Contrib. 2 only) | 1,832\* | 3.717 ± 0.170 | 2.970 | 9.965 ± 1.893 | 2.791 ± 0.085 | 9.624 | 14.997 |
@@ -55,10 +57,12 @@ All LPTN variants share the exact same training budget (`35 ep` anti-aliased `dt
 
 *\*In the unified ablation class, inactive physics parameters are excluded from the forward graph; effective active parameter count is 1,832.*
 
-- **Paired statistical significance ([`significance_tests.csv`](results/step_a/significance_tests.csv))**:
-  - `PhysDG-StdREx (λ=0.02)` vs `Base_ThermalNN`: across 8 profiles × 5 seeds (`n=40`), `pm RMSE` drops by `-0.715 °C` (paired t-test $p = 0.0016$, Wilcoxon $p = 0.00051$); at seed level (`n=5`), `4-Node MaxAE` drops `-2.424 °C` ($p = 0.00059$) and `Winding MaxAE` drops `-6.508 °C` ($p = 0.00008$).
-  - `PhysDG-StdREx (λ=0.02)` vs `BlackBox-GRU`: `n=40` `pm MaxAE` drops `-6.738 °C` (Wilcoxon $p < 10^{-6}$); `n=5` `4-Node MaxAE` drops `-7.800 °C` ($p = 0.010$).
-  - `PhysDG-StdREx (λ=0.02)` vs `PhysSemi_Only`: `n=40` `pm RMSE` drops `-0.094 °C` ($p = 0.015$) and `pm MaxAE` drops `-0.249 °C` (Wilcoxon $p = 8\times 10^{-6}$), confirming a statistically significant gain from scale-normalized domain regularization.
+- **Paired statistical significance ([`significance_tests.csv`](results/step_a/significance_tests.csv) / [`significance_vs_lstm_tcn.csv`](results/step_b/significance_vs_lstm_tcn.csv))**:
+  - vs `Base_ThermalNN`: `n=40` `pm RMSE` `-0.715 °C` (Wilcoxon $p = 0.00051$); `n=5` `4-Node MaxAE` `-2.424 °C` ($p = 0.00059$), `Winding MaxAE` `-6.508 °C` ($p = 0.00008$).
+  - vs `BlackBox-GRU`: `n=40` `pm MaxAE` `-6.738 °C` (Wilcoxon $p < 10^{-6}$); `n=5` `4-Node MaxAE` `-7.800 °C` ($p = 0.010$).
+  - vs `BlackBox-LSTM`: `n=5` `pm RMSE` `-1.418 °C` ($p = 0.015$), `pm MaxAE` `-10.744 °C` ($p = 0.023$), `4-Node MaxAE` `-12.678 °C` ($p = 0.00021$); `n=40` Wilcoxon `pm RMSE` $p = 7.2\times 10^{-5}$.
+  - vs `BlackBox-TCN`: `n=5` `pm RMSE` `-1.609 °C` ($p = 0.0095$), `pm MaxAE` `-7.887 °C` ($p = 0.0032$); `n=40` Wilcoxon `pm RMSE` $p = 0.0026$, `pm MaxAE` $p = 0.00015$.
+  - vs `PhysSemi_Only`: `n=40` `pm RMSE` `-0.094 °C` ($p = 0.015$) and `pm MaxAE` `-0.249 °C` (Wilcoxon $p = 8\times 10^{-6}$).
 - **Extended fine-tuning (`80 ep`, `s8 → s4`, `seed=42`)**: `Full_PhysDG_TNN` reaches **`pm RMSE = 2.675 °C`**, **`pm MaxAE = 9.967 °C`**, **`4-Node RMSE = 1.689 °C`**, **`4-Node MaxAE = 6.677 °C`**, and **`stator_winding MaxAE = 6.85 °C`**.
 
 ### Track A: Standard Alignment (`seed=42`, exact 2 Hz)
@@ -66,6 +70,8 @@ All LPTN variants share the exact same training budget (`35 ep` anti-aliased `dt
 | Model | Active Params | `pm` RMSE (°C) | `pm` MAE (°C) | `pm` MaxAE (°C) | 4-Node RMSE (°C) | 4-Node MaxAE (°C) | Winding MaxAE (°C) |
 | :--- | :---: | :---: | :---: | :---: | :---: | :---: | :---: |
 | `BlackBox-GRU` | 8,964 | **1.923** | **1.516** | 25.855 | **1.488** | 26.532 | 39.800 |
+| `BlackBox-LSTM` | 9,220 | 2.083 | 1.623 | 53.209 | 2.369 | 44.751 | 47.650 |
+| `BlackBox-TCN` (62.6-min RF) | 8,754 | 2.649 | 2.170 | 10.667 | 1.872 | 10.462 | 9.213 |
 | `Base_ThermalNN` | 1,832 | 2.061 | 1.521 | 6.865 | 1.901 | 6.507 | 8.125 |
 | **`PhysDG-TNN`** | **1,895** | 2.464 | 2.074 | **6.681** | **1.760** | **6.053** | **6.985** |
 
@@ -109,6 +115,13 @@ See [`robustness_summary.csv`](results/step_a/robustness_summary.csv) (25 traine
 - **Ambient boundary bias diagnostic (`ambient ±10 °C`)**: Perturbing ambient temperature reveals that unconstrained ambient-edge conductance priors cause `+3.5–4.0 °C` sensitivity under `±10 °C` ambient faults, motivating tighter upper bounds on housing-to-ambient natural convection edges in liquid-cooled drives.
 
 ![5-Seed Sensor Drift and Current Noise Robustness](results/figures/fig8_sensor_robustness.png)
+
+### 9. Heterogeneous-Plant Closed-Loop Verification, Multi-Architecture Pareto & Native C99 / ONNX Benchmark
+- **Heterogeneous-plant cross-verification** ([`control/heterogeneous_derating_metrics.csv`](control/heterogeneous_derating_metrics.csv)): Controlling an independent **`8,964`-param `BlackBox-GRU` plant** with the same `2.17 KB INT8-W8A16` observer maintains **`0.00 min` over-temperature** (`97.70 °C / 95.96 °C`, cooler than the static 75% cap) while delivering **`+5.1%` (P24)** and **`+22.2%` (P27)** higher torque retention.
+- **Native C99 & ONNXRuntime latency** ([`deploy/c99_onnx_benchmark.json`](deploy/c99_onnx_benchmark.json)): Compiled with `gcc 13.3 -O3 -std=c99` on Intel Xeon 2.00 GHz, single-step latency reaches **`5.18 µs` (FP32) / `6.97 µs` (INT8)** (`299× / 222×` faster than PyTorch CPU, ELF `.bss = 0 B`, `0.022 °C` drift over 100,000 steps). The exported `14.25 KB` ONNX model achieves **`0.000 °C`** numerical parity and **`217.4 µs`** single-step `ONNXRuntime` latency.
+
+![Heterogeneous-Plant Closed-Loop Verification](control/fig9_heterogeneous_plant_derating.png)
+![6-Architecture Pareto Frontier, LODO Safety Bound and Measured C99/ONNX Speed](results/figures/fig10_baselines_and_c99_bench.png)
 
 ---
 
